@@ -110,6 +110,8 @@ def decode_name(i: Ins):
             off -= 0x10000
         i.target = off if i.AA else (i.addr + off) & 0xFFFFFFFF
         return "bc"
+    if op in (56, 57, 60, 61):   # psq_l/psq_st: must be read before the _OP return below
+        i.W, i.I = bits(raw, 16, 16), bits(raw, 17, 19)
     if op in _OP:
         return _OP[op]
     if op == 19:
@@ -142,6 +144,4 @@ def decode_name(i: Ins):
             return _OP4_6[x6]
         i.xo = bits(raw, 26, 30)
         return _OP4_5.get(i.xo, f"op4_{x10}")
-    if op in (56, 57, 60, 61):
-        i.W, i.I = bits(raw, 16, 16), bits(raw, 17, 19)
     return f"op{op}"
