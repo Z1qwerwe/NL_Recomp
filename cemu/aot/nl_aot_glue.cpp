@@ -77,7 +77,13 @@ static uint32_t read_be32(uint32_t addr) {
 void call_indirect(PPCContext& c, uint32_t addr) {
     if (PPCFunc fn = find_func(addr)) { fn(c); return; }
     // Nicht nativ (Systemfunktion, Trampolin, ...): von Cemu ausfuehren lassen
+    // PPCCore_executeCallbackInternal lowers r1 by 64 bytes. That is right for callbacks started
+    // by Cemu, but here the caller already built its frame: arguments 9+ live at r1+8 and would
+    // be read from the wrong place (e.g. GX2SetDepthStencilControl). Cancel the shift.
+    PPCInterpreter_t* h = H(c);
+    h->gpr[1] += 16 * 4;
     PPCCore_executeCallbackInternal(addr);
+    h->gpr[1] -= 16 * 4;
 }
 
 // Aufruf einer importierten Funktion. Das Ziel steht im (von Cemu relozierten) Sprungbefehl.
