@@ -535,6 +535,18 @@ def add_secondary_entries(rpx, log=print):
         cs = starts[k2]
         if tgt < ends[cs]:
             extra[tgt] = ends[cs] - tgt
+        else:
+            # Code without any function symbol (USA version: GHS FPR save/restore helpers).
+            # Must be native: the restore helpers reload LR from the stack, so Cemu's
+            # callback fallback never returns and nests until the fiber stack overflows.
+            limit = starts[k2 + 1] if k2 + 1 < len(starts) else t.addr + t.size
+            end = tgt
+            while end < limit:
+                j = Ins(end, rpx.read32(end))
+                end += 4
+                if j.name == "b" and not j.LK or j.name == "bclr" and (j.BO & 0x14) == 0x14:
+                    break
+            extra[tgt] = end - tgt
     rpx.func_syms = sorted(set(rpx.func_syms) | set(extra.items()))
     log(f"  {len(extra)} zusaetzliche Einsprungpunkte")
     return extra

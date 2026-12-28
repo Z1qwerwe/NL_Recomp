@@ -3,6 +3,7 @@
 // Das Menue wird mit ImGui direkt ins Spielbild gezeichnet (ueber den Overlay-Haken im
 // Unterbau, siehe nl_menu_install). Bedienbar mit Maus, Tastatur und Controller.
 #include "nl_app.h"
+#include "nl_lang.h"
 #include "net/nl_steam.h"
 #include "nl_logo_rgb.h"
 #include "Cafe/HW/Latte/Renderer/Renderer.h"
@@ -37,6 +38,19 @@ static const char* kLanguages[] = {"Japanisch", "Englisch", "Franzoesisch", "Deu
                                    "Chinesisch", "Koreanisch", "Niederlaendisch", "Portugiesisch", "Russisch"};
 static const char* kFilters[] = {"Bilinear", "Bikubisch", "Hermite (scharf)", "Pixelgenau"};
 
+// Sprache von Menue und Fenstertitel: eigene Wahl oder wie das Spiel (sonst Englisch)
+static void nl_menu_language_update() {
+    NLLang l = NLLang::English;
+    if (g_nl.menu_language == 0) {
+        if (g_nl.language == 2) l = NLLang::French;
+        else if (g_nl.language == 3) l = NLLang::German;
+        else if (g_nl.language == 5) l = NLLang::Spanish;
+    } else if (g_nl.menu_language == 2) l = NLLang::German;
+    else if (g_nl.menu_language == 3) l = NLLang::French;
+    else if (g_nl.menu_language == 4) l = NLLang::Spanish;
+    nl_set_lang(l);
+}
+
 void nl_settings_load(const std::filesystem::path& path) {
     s_settings_path = path;
     std::ifstream f(path);
@@ -59,6 +73,7 @@ void nl_settings_load(const std::filesystem::path& path) {
         else if (k == "window_w") n.window_w = std::max(320, v);
         else if (k == "window_h") n.window_h = std::max(240, v);
         else if (k == "language") n.language = std::clamp(v, 0, 10);
+        else if (k == "menu_language") n.menu_language = std::clamp(v, 0, 4);
         else if (k == "async_shaders") n.async_shaders = v != 0;
         else if (k == "start_view") n.start_view = std::clamp(v, 0, 1);
         else if (k == "volume") n.volume = std::clamp(v, 0, 100);
@@ -81,6 +96,7 @@ void nl_settings_load(const std::filesystem::path& path) {
         else if (k == "wii_test") n.wii_test = v != 0;
     }
     s_startup = g_nl;
+    nl_menu_language_update();
 }
 
 void nl_settings_save() {
@@ -90,7 +106,7 @@ void nl_settings_save() {
       << "fullscreen=" << n.fullscreen << "\nvsync=" << n.vsync << "\nperf_overlay=" << n.perf_overlay
       << "\ngamepad_window=" << n.gamepad_window << "\nres_scale=" << n.res_scale << "\nupscale=" << n.upscale
       << "\ndownscale=" << n.downscale << "\naspect=" << n.aspect << "\naniso=" << n.aniso
-      << "\nwindow_w=" << n.window_w << "\nwindow_h=" << n.window_h << "\nlanguage=" << n.language
+      << "\nwindow_w=" << n.window_w << "\nwindow_h=" << n.window_h << "\nlanguage=" << n.language << "\nmenu_language=" << n.menu_language
       << "\nasync_shaders=" << n.async_shaders << "\nstart_view=" << n.start_view << "\nvolume=" << n.volume
       << "\npad_volume=" << n.pad_volume << "\nmic=" << n.mic << "\nmic_volume=" << n.mic_volume
       << "\nbutton_layout2=" << n.button_layout << "\ndeadzone=" << n.deadzone << "\nscreen_layout=" << n.screen_layout
@@ -104,6 +120,7 @@ void nl_settings_save() {
 void nl_settings_apply_live() {
     auto& c = GetConfig();
     const auto& n = g_nl;
+    nl_menu_language_update();
     c.upscale_filter = n.upscale;
     c.downscale_filter = n.downscale;
     c.fullscreen_scaling = n.aspect == 0 ? kKeepAspectRatio : kStretch;
@@ -126,7 +143,7 @@ void nl_write_resolution_pack(const std::filesystem::path& data_dir) {
     std::ofstream f(dir / "rules.txt");
     f << "# Wird von NintendoLand.exe geschrieben - im Spiel unter Esc -> Bild einstellen\n"
          "[Definition]\n"
-         "titleIds = 0005000010101E00,0005000010101F00,0005000010102100\n"
+         "titleIds = 0005000010101E00,0005000010101F00,0005000010102000,0005000010102100\n"
          "name = NL Recomp\n"
          "version = 6\n\n";
     const float s = kResScales[g_nl.res_scale].factor;
@@ -201,7 +218,7 @@ static Row onoff(const char* label, const char* help, bool* field, bool def, boo
     r.label = label;
     r.help = help;
     r.restart = restart;
-    r.value = [field] { return std::string(*field ? "An" : "Aus"); };
+    r.value = [field] { return std::string(*field ? nl_tr("An") : nl_tr("Aus")); };
     r.change = [field, after](int) {
         *field = !*field;
         nl_settings_apply_live();
@@ -269,102 +286,102 @@ static void build_online(std::vector<Row>& rows) {
     const NLSettings d{};
     if (!nl_online_available()) {
         rows.push_back(header("Online"));
-        rows.push_back(info("Online", "nicht verfuegbar", "steam_api64.dll fehlt neben NintendoLand.exe. Baue das Spiel im Launcher neu - die Datei wird dabei mitkopiert."));
+        rows.push_back(info("Online", nl_tr("nicht verfuegbar"), nl_tr("steam_api64.dll fehlt neben NintendoLand.exe. Baue das Spiel im Launcher neu - die Datei wird dabei mitkopiert.")));
         return;
     }
     if (!nl_online_steam_ok()) {
         rows.push_back(header("Online"));
-        rows.push_back(info("Steam", "nicht verbunden", nl_online_status() + "\n\nOnline laeuft ueber Steam: Freundesliste, Einladungen und die Verbindung. "
-                            "Starte Steam und danach das Spiel neu."));
+        rows.push_back(info("Steam", nl_tr("nicht verbunden"), nl_online_status() + nl_tr("\n\nOnline laeuft ueber Steam: Freundesliste, Einladungen und die Verbindung. "
+                            "Starte Steam und danach das Spiel neu.")));
         return;
     }
     const bool hosting = nl_online_hosting();
-    const std::string room_help = "Du hostest: das Spiel laeuft bei dir, deine Freunde sehen dein TV-Bild und spielen als Wiimote 1-4 mit. "
+    const std::string room_help = nl_tr("Du hostest: das Spiel laeuft bei dir, deine Freunde sehen dein TV-Bild und spielen als Wiimote 1-4 mit. "
                                   "Sie brauchen dafuer nur NLOnline.exe und Steam - nicht das Spiel. Du selbst spielst mit dem GamePad. "
-                                  "Im Spiel oeffnet Y den Chat.";
-    rows.push_back(header("Dein Raum"));
+                                  "Im Spiel oeffnet Y den Chat.");
+    rows.push_back(header(nl_tr("Dein Raum")));
     if (hosting) {
         const std::string code = nl_online_code();
-        rows.push_back(button("Code", code, "Gib diesen Code deinen Freunden. Sie tippen ihn in NLOnline.exe ein. "
-                              "Enter / A kopiert ihn in die Zwischenablage.\n\n" + room_help,
-                              [code] { copy_to_clipboard(code); s_online_note = "Code kopiert."; }));
-        rows.push_back(button("Raum schliessen", "Schliessen", "Alle Mitspieler werden getrennt.", [] { nl_online_close_room(); }));
+        rows.push_back(button(nl_tr("Code"), code, nl_tr("Gib diesen Code deinen Freunden. Sie tippen ihn in NLOnline.exe ein. "
+                              "Enter / A kopiert ihn in die Zwischenablage.\n\n") + room_help,
+                              [code] { copy_to_clipboard(code); s_online_note = nl_tr("Code kopiert."); }));
+        rows.push_back(button(nl_tr("Raum schliessen"), nl_tr("Schliessen"), nl_tr("Alle Mitspieler werden getrennt."), [] { nl_online_close_room(); }));
     } else if (nl_online_opening()) {
-        rows.push_back(info("Raum", "wird erstellt ...", room_help));
+        rows.push_back(info(nl_tr("Raum"), nl_tr("wird erstellt ..."), room_help));
     } else {
-        rows.push_back(button("Raum oeffnen", "Oeffnen", "Erstellt einen Raum mit einem 6-stelligen Code.\n\n" + room_help,
+        rows.push_back(button(nl_tr("Raum oeffnen"), nl_tr("Oeffnen"), nl_tr("Erstellt einen Raum mit einem 6-stelligen Code.\n\n") + room_help,
                               [] { nl_online_open_room(); }));
     }
-    rows.push_back(choice("Bildqualitaet fuer Freunde", "Wie gut das Bild bei deinen Freunden ankommt. Hoeher braucht mehr Upload: "
-                          "Niedrig ca. 3,5 Mbit/s, Mittel 6, Hoch 12 - pro Freund. Gilt ab dem naechsten geoeffneten Raum.",
-                          &n.stream_quality, {"Niedrig (540p)", "Mittel (720p)", "Hoch (720p+)"}, d.stream_quality));
+    rows.push_back(choice(nl_tr("Bildqualitaet fuer Freunde"), nl_tr("Wie gut das Bild bei deinen Freunden ankommt. Hoeher braucht mehr Upload: "
+                          "Niedrig ca. 3,5 Mbit/s, Mittel 6, Hoch 12 - pro Freund. Gilt ab dem naechsten geoeffneten Raum."),
+                          &n.stream_quality, {nl_tr("Niedrig (540p)"), nl_tr("Mittel (720p)"), nl_tr("Hoch (720p+)")}, d.stream_quality));
 
-    rows.push_back(header("Mitspieler"));
-    rows.push_back(info("GamePad", nl_steam_my_name(), "Du bist Spieler 1 mit dem GamePad."));
+    rows.push_back(header(nl_tr("Mitspieler")));
+    rows.push_back(info("GamePad", nl_steam_my_name(), nl_tr("Du bist Spieler 1 mit dem GamePad.")));
     auto players = nl_online_players();
     for (int slot = 1; slot <= 4; slot++) {
         NLWiiSlotInfo si = nl_wii_slot(slot);
         if (!si.used) continue;
         std::string label = "Wiimote " + std::to_string(slot) + ": " + si.name;
         if (!si.remote) {
-            rows.push_back(info(label, "hier am PC", "Ein weiterer Controller an diesem PC. Echte Wiimotes per Bluetooth werden automatisch "
+            rows.push_back(info(label, nl_tr("hier am PC"), nl_tr("Ein weiterer Controller an diesem PC. Echte Wiimotes per Bluetooth werden automatisch "
                                 "erkannt (Windows: Bluetooth -> Geraet hinzufuegen, an der Wiimote 1+2 druecken; oder eine DolphinBar im Modus 4). "
-                                "Fuer den Zeiger braucht man eine Sensorleiste."));
+                                "Fuer den Zeiger braucht man eine Sensorleiste.")));
             continue;
         }
         for (auto& p : players) {
             if (p.slot != slot) continue;
-            std::string v = (p.ping >= 0 ? std::to_string(p.ping) + " ms  " : std::string()) + "Rauswerfen";
+            std::string v = (p.ping >= 0 ? std::to_string(p.ping) + " ms  " : std::string()) + nl_tr("Rauswerfen");
             uint64_t id = p.id;
-            rows.push_back(button(label, v, "Online-Mitspieler. Enter / A wirft ihn aus dem Raum.", [id] { nl_online_kick(id); }));
+            rows.push_back(button(label, v, nl_tr("Online-Mitspieler. Enter / A wirft ihn aus dem Raum."), [id] { nl_online_kick(id); }));
             rows.back().dot = 1;
         }
     }
-    rows.push_back(onoff("Wiimote quer halten", "Fuer Controller an diesem PC: das Steuerkreuz und der linke Stick steuern wie eine quer "
+    rows.push_back(onoff(nl_tr("Wiimote quer halten"), nl_tr("Fuer Controller an diesem PC: das Steuerkreuz und der linke Stick steuern wie eine quer "
                          "gehaltene Wiimote (Mario Chase, Luigi's Mansion, Animal Crossing). Aus: wie eine aufrecht gehaltene Wiimote. "
-                         "Online-Freunde stellen das in NLOnline selbst ein.", &n.wiimote_sideways, d.wiimote_sideways));
+                         "Online-Freunde stellen das in NLOnline selbst ein."), &n.wiimote_sideways, d.wiimote_sideways));
 
-    rows.push_back(header("Beitreten"));
+    rows.push_back(header(nl_tr("Beitreten")));
     {
         Row r;
-        r.label = "Code eingeben";
-        r.help = "Tippe den 6-stelligen Code eines Freundes und druecke Enter. Strg+V fuegt ihn ein, Ruecktaste loescht.\n\n"
-                 "Das Spiel bleibt offen; NLOnline.exe startet und verbindet dich mit dem Raum deines Freundes.";
+        r.label = nl_tr("Code eingeben");
+        r.help = nl_tr("Tippe den 6-stelligen Code eines Freundes und druecke Enter. Strg+V fuegt ihn ein, Ruecktaste loescht.\n\n"
+                 "Das Spiel bleibt offen; NLOnline.exe startet und verbindet dich mit dem Raum deines Freundes.");
         r.text_entry = true;
         r.value = [] { return s_join_code.size() < 6 ? s_join_code + "_" : s_join_code; };
         r.press = [] {
             if (s_join_code.size() == 6) nl_online_join(s_join_code);
-            else s_online_note = "Der Code hat 6 Zeichen.";
+            else s_online_note = nl_tr("Der Code hat 6 Zeichen.");
         };
         rows.push_back(r);
     }
 
-    rows.push_back(header("Freunde"));
+    rows.push_back(header(nl_tr("Freunde")));
     const uint64_t now = GetTickCount64();
     if (now - s_friends_time > 1000) {
         s_friends = nl_steam_friends();
         s_friends_time = now;
     }
-    if (s_friends.empty()) rows.push_back(info("Keine Freunde online", "", "Hier stehen deine Steam-Freunde, die gerade online sind."));
+    if (s_friends.empty()) rows.push_back(info(nl_tr("Keine Freunde online"), "", nl_tr("Hier stehen deine Steam-Freunde, die gerade online sind.")));
     for (auto& f : s_friends) {
         std::string v, help;
         std::function<void()> press;
         const uint64_t id = f.id;
         const std::string name = f.name;
         if (!f.code.empty()) {
-            v = "hostet  Beitreten";
-            help = name + " hostet gerade einen Raum. Enter / A: beitreten.";
+            v = nl_tr("hostet  Beitreten");
+            help = name + nl_tr(" hostet gerade einen Raum. Enter / A: beitreten.");
             const std::string code = f.code;
             press = [code] { nl_online_join(code); };
         } else {
-            v = f.in_nl ? "spielt NL" : "online";
-            help = f.in_nl ? name + " hat NL Recomp offen." : name + " ist auf Steam online.";
+            v = f.in_nl ? nl_tr("spielt NL") : nl_tr("online");
+            help = f.in_nl ? name + nl_tr(" hat NL Recomp offen.") : name + nl_tr(" ist auf Steam online.");
             if (hosting) {
-                v += "  Einladen";
-                help += " Enter / A: in deinen Raum einladen (kommt als Steam-Einladung an).";
-                press = [id, name] { nl_online_invite(id); s_online_note = "Einladung an " + name + " geschickt."; };
+                v += nl_tr("  Einladen");
+                help += nl_tr(" Enter / A: in deinen Raum einladen (kommt als Steam-Einladung an).");
+                press = [id, name] { nl_online_invite(id); s_online_note = nl_tr("Einladung an ") + name + nl_tr(" geschickt."); };
             } else {
-                help += " Oeffne einen Raum, um Freunde einzuladen.";
+                help += nl_tr(" Oeffne einen Raum, um Freunde einzuladen.");
             }
         }
         Row r = press ? button(name, v, help, press) : info(name, v, help);
@@ -378,112 +395,115 @@ static std::vector<Row> build_tab(int tab) {
     auto& n = g_nl;
     const NLSettings d{};
     if (tab == 0) {   // Bild
-        rows.push_back(onoff("Vollbild", "Spiel im Vollbild ohne Rahmen. Auch mit F11 oder Alt+Enter.", &n.fullscreen, d.fullscreen,
+        rows.push_back(onoff(nl_tr("Vollbild"), nl_tr("Spiel im Vollbild ohne Rahmen. Auch mit F11 oder Alt+Enter."), &n.fullscreen, d.fullscreen,
                              false, [] { nl_request(NLRequest::ApplyFullscreen); }));
-        rows.push_back(choice("VSync", "Wartet auf den Bildschirm, damit das Bild nicht reisst. 'Schnell' (Mailbox) hat weniger Verzoegerung.",
-                              &n.vsync, {"Aus", "An", "Schnell"}, d.vsync, true));
-        rows.push_back(choice("Leistungsanzeige", "Zeigt oben links die Bilder pro Sekunde, ausfuehrlich auch CPU-, RAM- und Grafikspeicher-Last.",
-                              &n.perf_overlay, {"Aus", "FPS", "Ausfuehrlich"}, d.perf_overlay));
-        rows.push_back(choice("Bildschirme", "Wie TV- und GamePad-Bild gezeigt werden. Bild-in-Bild: das GamePad-Bild klein in der Ecke. "
-                              "Nebeneinander: beide gleichzeitig. Mit Tab tauschst du, welches gross ist. Ein Klick auf das GamePad-Bild ist ein Touch.",
-                              &n.screen_layout, {"Eins (Tab wechselt)", "Bild-in-Bild", "Nebeneinander"}, d.screen_layout));
-        rows.push_back(percent("Groesse kleines Bild", "Wie gross das kleine Bild bei Bild-in-Bild ist.", &n.pip_size, d.pip_size, 15, 60, 5));
-        rows.push_back(onoff("GamePad-Fenster", "Zeigt das GamePad-Bild stattdessen in einem zweiten Fenster - praktisch mit zwei Bildschirmen.",
+        rows.push_back(choice("VSync", nl_tr("Wartet auf den Bildschirm, damit das Bild nicht reisst. 'Schnell' (Mailbox) hat weniger Verzoegerung."),
+                              &n.vsync, {nl_tr("Aus"), nl_tr("An"), nl_tr("Schnell")}, d.vsync, true));
+        rows.push_back(choice(nl_tr("Leistungsanzeige"), nl_tr("Zeigt oben links die Bilder pro Sekunde, ausfuehrlich auch CPU-, RAM- und Grafikspeicher-Last."),
+                              &n.perf_overlay, {nl_tr("Aus"), "FPS", nl_tr("Ausfuehrlich")}, d.perf_overlay));
+        rows.push_back(choice(nl_tr("Bildschirme"), nl_tr("Wie TV- und GamePad-Bild gezeigt werden. Bild-in-Bild: das GamePad-Bild klein in der Ecke. "
+                              "Nebeneinander: beide gleichzeitig. Mit Tab tauschst du, welches gross ist. Ein Klick auf das GamePad-Bild ist ein Touch."),
+                              &n.screen_layout, {nl_tr("Eins (Tab wechselt)"), nl_tr("Bild-in-Bild"), nl_tr("Nebeneinander")}, d.screen_layout));
+        rows.push_back(percent(nl_tr("Groesse kleines Bild"), nl_tr("Wie gross das kleine Bild bei Bild-in-Bild ist."), &n.pip_size, d.pip_size, 15, 60, 5));
+        rows.push_back(onoff(nl_tr("GamePad-Fenster"), nl_tr("Zeigt das GamePad-Bild stattdessen in einem zweiten Fenster - praktisch mit zwei Bildschirmen."),
                              &n.gamepad_window, d.gamepad_window, true));
-        rows.push_back(header("Bildqualitaet"));
+        rows.push_back(header(nl_tr("Bildqualitaet")));
         {
             std::vector<std::string> names;
             for (auto& r : kResScales) names.push_back(r.name);
-            rows.push_back(choice("Aufloesung", "Interne Aufloesung, in der das Spiel gerendert wird. Hoeher = schaerfer, braucht mehr Grafikkarte. Original ist 720p.",
+            rows.push_back(choice(nl_tr("Aufloesung"), nl_tr("Interne Aufloesung, in der das Spiel gerendert wird. Hoeher = schaerfer, braucht mehr Grafikkarte. Original ist 720p."),
                                   &n.res_scale, names, d.res_scale, true));
         }
-        rows.push_back(choice("Hochskalierung", "Filter, wenn das Bild groesser als die interne Aufloesung angezeigt wird.",
-                              &n.upscale, {kFilters[0], kFilters[1], kFilters[2], kFilters[3]}, d.upscale));
-        rows.push_back(choice("Runterskalierung", "Filter, wenn die interne Aufloesung groesser als das Fenster ist.",
-                              &n.downscale, {kFilters[0], kFilters[1], kFilters[2], kFilters[3]}, d.downscale));
-        rows.push_back(choice("Texturfilter", "Anisotrope Filterung: Boden und Waende bleiben auch schraeg betrachtet scharf.",
-                              &n.aniso, {"Wie im Spiel", "2x", "4x", "8x", "16x"}, d.aniso, true));
-        rows.push_back(choice("Bildformat", "16:9 mit schwarzen Balken behalten oder das Bild aufs ganze Fenster strecken.",
-                              &n.aspect, {"16:9 behalten", "Strecken"}, d.aspect));
+        rows.push_back(choice(nl_tr("Hochskalierung"), nl_tr("Filter, wenn das Bild groesser als die interne Aufloesung angezeigt wird."),
+                              &n.upscale, {nl_tr(kFilters[0]), nl_tr(kFilters[1]), nl_tr(kFilters[2]), nl_tr(kFilters[3])}, d.upscale));
+        rows.push_back(choice(nl_tr("Runterskalierung"), nl_tr("Filter, wenn die interne Aufloesung groesser als das Fenster ist."),
+                              &n.downscale, {nl_tr(kFilters[0]), nl_tr(kFilters[1]), nl_tr(kFilters[2]), nl_tr(kFilters[3])}, d.downscale));
+        rows.push_back(choice(nl_tr("Texturfilter"), nl_tr("Anisotrope Filterung: Boden und Waende bleiben auch schraeg betrachtet scharf."),
+                              &n.aniso, {nl_tr("Wie im Spiel"), "2x", "4x", "8x", "16x"}, d.aniso, true));
+        rows.push_back(choice(nl_tr("Bildformat"), nl_tr("16:9 mit schwarzen Balken behalten oder das Bild aufs ganze Fenster strecken."),
+                              &n.aspect, {nl_tr("16:9 behalten"), nl_tr("Strecken")}, d.aspect));
     } else if (tab == 1) {   // Spiel
-        rows.push_back(choice("Grosses Bild beim Start", "Welches Bild beim Start gross ist. Das Spiel fragt am Anfang vieles auf dem GamePad.",
+        rows.push_back(choice(nl_tr("Grosses Bild beim Start"), nl_tr("Welches Bild beim Start gross ist. Das Spiel fragt am Anfang vieles auf dem GamePad."),
                               &n.start_view, {"TV", "GamePad"}, d.start_view));
         {
-            std::vector<std::string> names(std::begin(kLanguages), std::end(kLanguages));
-            rows.push_back(choice("Sprache", "Sprache der Konsole, die das Spiel benutzt.", &n.language, names, d.language, true));
+            std::vector<std::string> names;
+            for (auto* l : kLanguages) names.push_back(nl_tr(l));
+            rows.push_back(choice(nl_tr("Sprache"), nl_tr("Sprache der Konsole, die das Spiel benutzt."), &n.language, names, d.language, true));
         }
-        rows.push_back(onoff("Shader im Hintergrund", "Neue Shader werden im Hintergrund vorbereitet: kein Ruckeln, aber manche Objekte tauchen kurz spaeter auf.",
+        rows.push_back(choice(nl_tr("Menuesprache"), nl_tr("Sprache dieses Menues. 'Wie im Spiel' nimmt die Spielsprache (sonst Englisch). Wirkt sofort."),
+                              &n.menu_language, {nl_tr("Wie im Spiel"), "English", "Deutsch", "Fran\303\247ais", "Espa\303\261ol"}, d.menu_language));
+        rows.push_back(onoff(nl_tr("Shader im Hintergrund"), nl_tr("Neue Shader werden im Hintergrund vorbereitet: kein Ruckeln, aber manche Objekte tauchen kurz spaeter auf."),
                              &n.async_shaders, d.async_shaders, true));
     } else if (tab == 2) {   // Ton
-        rows.push_back(percent("Lautstaerke", "Gesamtlautstaerke des Spiels (TV-Ton).", &n.volume, d.volume, 0, 100, 5));
-        rows.push_back(percent("GamePad-Lautstaerke", "Ton des GamePad-Lautsprechers - nur mit eigenem GamePad-Fenster.", &n.pad_volume, d.pad_volume, 0, 100, 5));
-        rows.push_back(onoff("Mikrofon", "Mikrofon des PCs als GamePad-Mikrofon. Im Spiel die Mikrofon-Taste halten.", &n.mic, d.mic, true));
-        rows.push_back(percent("Mikrofon-Lautstaerke", "Wie laut das Spiel dein Mikrofon hoert.", &n.mic_volume, d.mic_volume, 0, 100, 5));
+        rows.push_back(percent(nl_tr("Lautstaerke"), nl_tr("Gesamtlautstaerke des Spiels (TV-Ton)."), &n.volume, d.volume, 0, 100, 5));
+        rows.push_back(percent(nl_tr("GamePad-Lautstaerke"), nl_tr("Ton des GamePad-Lautsprechers - nur mit eigenem GamePad-Fenster."), &n.pad_volume, d.pad_volume, 0, 100, 5));
+        rows.push_back(onoff(nl_tr("Mikrofon"), nl_tr("Mikrofon des PCs als GamePad-Mikrofon. Im Spiel die Mikrofon-Taste halten."), &n.mic, d.mic, true));
+        rows.push_back(percent(nl_tr("Mikrofon-Lautstaerke"), nl_tr("Wie laut das Spiel dein Mikrofon hoert."), &n.mic_volume, d.mic_volume, 0, 100, 5));
     } else if (tab == 3) {   // Steuerung
-        rows.push_back(choice("Knopf-Layout", "Automatisch: Xbox- und PlayStation-Controller bekommen A auf den unteren Knopf (Kreuz), "
-                              "Nintendo-Controller auf den rechten. Setzt die Controller-Belegung auf Standard.",
-                              &n.button_layout, {"Automatisch", "Nintendo (A rechts)", "A unten (Xbox/PS)"}, d.button_layout));
+        rows.push_back(choice(nl_tr("Knopf-Layout"), nl_tr("Automatisch: Xbox- und PlayStation-Controller bekommen A auf den unteren Knopf (Kreuz), "
+                              "Nintendo-Controller auf den rechten. Setzt die Controller-Belegung auf Standard."),
+                              &n.button_layout, {nl_tr("Automatisch"), nl_tr("Nintendo (A rechts)"), nl_tr("A unten (Xbox/PS)")}, d.button_layout));
         rows.back().change = [](int dir) {
             g_nl.button_layout = std::clamp(g_nl.button_layout + dir, 0, 2);
             nl_input_reset_defaults();
             nl_input_save();
             save_later();
         };
-        rows.push_back(onoff("Controller-Gyro", "Hat dein Controller einen Bewegungssensor (PS5, PS4, Switch Pro ...), "
+        rows.push_back(onoff(nl_tr("Controller-Gyro"), nl_tr("Hat dein Controller einen Bewegungssensor (PS5, PS4, Switch Pro ...), "
                              "neigst du damit das GamePad wie im Original: Controller kippen = zielen und umschauen. "
-                             "Solange der Gyro an ist, uebernimmt er das Neigen statt Maus und rechtem Stick.", &n.pad_gyro, d.pad_gyro));
-        rows.push_back(onoff("Freie Kamera (statt Neigen)", "Im Original zielt und schaut man oft, indem man das GamePad neigt. "
+                             "Solange der Gyro an ist, uebernimmt er das Neigen statt Maus und rechtem Stick."), &n.pad_gyro, d.pad_gyro));
+        rows.push_back(onoff(nl_tr("Freie Kamera (statt Neigen)"), nl_tr("Im Original zielt und schaut man oft, indem man das GamePad neigt. "
                              "Hier uebernehmen Maus und rechter Stick das: hoch, runter, links, rechts. "
-                             "Z, mittlere Maustaste oder das Touchpad am Controller zentriert die Kamera wieder.", &n.free_camera, d.free_camera));
-        rows.push_back(percent("Stick-Kamera-Tempo", "Wie schnell der rechte Stick die Kamera dreht (freie Kamera).", &n.stick_camera_speed,
+                             "Z, mittlere Maustaste oder das Touchpad am Controller zentriert die Kamera wieder."), &n.free_camera, d.free_camera));
+        rows.push_back(percent(nl_tr("Stick-Kamera-Tempo"), nl_tr("Wie schnell der rechte Stick die Kamera dreht (freie Kamera)."), &n.stick_camera_speed,
                                d.stick_camera_speed, 10, 400, 10));
-        rows.push_back(onoff("Maus-Kamera", "Klick ins grosse Spielbild faengt die Maus ein: dann dreht sie die Kamera wie der rechte Stick und der Zeiger ist weg. "
-                             "Esc oder Alt gibt sie wieder frei. Ein Klick aufs GamePad-Bild ist immer ein Touch.", &n.mouse_camera, d.mouse_camera));
-        rows.push_back(percent("Maus-Empfindlichkeit", "Wie schnell sich die Kamera mit der Maus dreht.", &n.mouse_sens, d.mouse_sens, 10, 1000, 10));
-        rows.push_back(onoff("Maus hoch/runter umkehren", "Maus nach oben = nach unten schauen (wie bei Flugspielen).", &n.mouse_invert_y, d.mouse_invert_y));
-        rows.push_back(percent("Stick-Totzone", "Wie weit der Stick bewegt werden muss, bevor das Spiel reagiert.", &n.deadzone, d.deadzone, 0, 60, 5));
+        rows.push_back(onoff(nl_tr("Maus-Kamera"), nl_tr("Klick ins grosse Spielbild faengt die Maus ein: dann dreht sie die Kamera wie der rechte Stick und der Zeiger ist weg. "
+                             "Esc oder Alt gibt sie wieder frei. Ein Klick aufs GamePad-Bild ist immer ein Touch."), &n.mouse_camera, d.mouse_camera));
+        rows.push_back(percent(nl_tr("Maus-Empfindlichkeit"), nl_tr("Wie schnell sich die Kamera mit der Maus dreht."), &n.mouse_sens, d.mouse_sens, 10, 1000, 10));
+        rows.push_back(onoff(nl_tr("Maus hoch/runter umkehren"), nl_tr("Maus nach oben = nach unten schauen (wie bei Flugspielen)."), &n.mouse_invert_y, d.mouse_invert_y));
+        rows.push_back(percent(nl_tr("Stick-Totzone"), nl_tr("Wie weit der Stick bewegt werden muss, bevor das Spiel reagiert."), &n.deadzone, d.deadzone, 0, 60, 5));
         // ---- Wiimotes: wer spielt womit, kommt der Zeiger an, Bewegung, Akku
-        rows.push_back(header("Wiimotes (Spieler 2-5)"));
+        rows.push_back(header(nl_tr("Wiimotes (Spieler 2-5)")));
         {
             const int bt = nl_wii_bluetooth_count();
-            rows.push_back(info("Echte Wiimotes (Bluetooth)", bt ? std::to_string(bt) + " verbunden" : "keine gefunden",
-                                "Echte Wiimotes werden automatisch Spieler, sobald sie verbunden sind.\n\n"
+            rows.push_back(info(nl_tr("Echte Wiimotes (Bluetooth)"), bt ? std::to_string(bt) + nl_tr(" verbunden") : nl_tr("keine gefunden"),
+                                nl_tr("Echte Wiimotes werden automatisch Spieler, sobald sie verbunden sind.\n\n"
                                 "Koppeln: Windows-Einstellungen > Bluetooth > Geraet hinzufuegen, dann an der Wiimote 1+2 (oder den roten "
                                 "Sync-Knopf im Batteriefach) druecken. Eine PIN leer lassen. Am einfachsten geht es mit einer DolphinBar (Modus 4).\n"
-                                "Fuer den Zeiger braucht die Wiimote eine Sensorleiste (oder die DolphinBar) unter/ueber dem Bildschirm."));
+                                "Fuer den Zeiger braucht die Wiimote eine Sensorleiste (oder die DolphinBar) unter/ueber dem Bildschirm.")));
             for (int i = 1; i <= 4; i++) {
                 const NLWiiSlotInfo w = nl_wii_slot(i);
                 std::string label = "Wiimote " + std::to_string(i);
                 if (!w.used) {
-                    rows.push_back(info(label, "frei", "Hier kann ein Controller, eine echte Wiimote oder ein Online-Freund mitspielen."));
+                    rows.push_back(info(label, nl_tr("frei"), nl_tr("Hier kann ein Controller, eine echte Wiimote oder ein Online-Freund mitspielen.")));
                     continue;
                 }
                 std::string v = w.name;
-                std::string help = "Art: " + w.kind + "\nGeraet: " + w.device +
-                                   "\nZeiger: " + std::string(w.pointer_seen ? "kommt an" : "nicht gesehen (Sensorleiste? Maus auf dem Bild?)") +
-                                   "\nBewegung (MotionPlus/Gyro): " + std::string(w.motion ? "ja" : "nein") +
-                                   "\nNunchuk: " + std::string(w.nunchuk ? "ja" : "nein") + "   MotionPlus-Adapter: " + std::string(w.motion_plus ? "ja" : "nein");
-                if (w.battery >= 0) help += "\nAkku: " + std::to_string(w.battery) + " %";
-                v += w.pointer_seen ? "  - Zeiger ok" : "  - kein Zeiger";
-                if (w.battery >= 0 && w.battery <= 15) v += "  - Akku fast leer";
+                std::string help = nl_tr("Art: ") + w.kind + nl_tr("\nGeraet: ") + w.device +
+                                   nl_tr("\nZeiger: ") + std::string(w.pointer_seen ? nl_tr("kommt an") : nl_tr("nicht gesehen (Sensorleiste? Maus auf dem Bild?)")) +
+                                   nl_tr("\nBewegung (MotionPlus/Gyro): ") + std::string(w.motion ? nl_tr("ja") : nl_tr("nein")) +
+                                   nl_tr("\nNunchuk: ") + std::string(w.nunchuk ? nl_tr("ja") : nl_tr("nein")) + nl_tr("   MotionPlus-Adapter: ") + std::string(w.motion_plus ? nl_tr("ja") : nl_tr("nein"));
+                if (w.battery >= 0) help += nl_tr("\nAkku: ") + std::to_string(w.battery) + " %";
+                v += w.pointer_seen ? nl_tr("  - Zeiger ok") : nl_tr("  - kein Zeiger");
+                if (w.battery >= 0 && w.battery <= 15) v += nl_tr("  - Akku fast leer");
                 rows.push_back(info(label, v, help));
             }
-            rows.push_back(onoff("Selbst als Wiimote spielen (Test)", "Zum Ausprobieren: Maus und Tastatur steuern dann eine Wiimote "
+            rows.push_back(onoff(nl_tr("Selbst als Wiimote spielen (Test)"), nl_tr("Zum Ausprobieren: Maus und Tastatur steuern dann eine Wiimote "
                                  "(wie bei deinen Online-Freunden: Maus = Zeiger, Linksklick = A, Rechtsklick = B ...). "
-                                 "Das GamePad steuerst du solange nur mit dem Controller. Belegung und Live-Test: die Zeile darunter.",
+                                 "Das GamePad steuerst du solange nur mit dem Controller. Belegung und Live-Test: die Zeile darunter."),
                                  &n.wii_test, d.wii_test, false, [] { nl_wii_test_update(); }));
-            rows.push_back(button("Wiimote-Belegung & Live-Test", "Oeffnen", "Dieselbe Seite wie in NLOnline: eigene Tasten fuer die Wiimote, "
-                                  "Zeiger und Bewegung live ansehen.", [] { s_wii_page = true; }));
-            rows.push_back(choice("MotionPlus fuer nachgebaute Wiimotes", "Mit MotionPlus rechnet Nintendo Land den Zeiger aus der Haltung der Wiimote "
+            rows.push_back(button(nl_tr("Wiimote-Belegung & Live-Test"), nl_tr("Oeffnen"), nl_tr("Dieselbe Seite wie in NLOnline: eigene Tasten fuer die Wiimote, "
+                                  "Zeiger und Bewegung live ansehen."), [] { s_wii_page = true; }));
+            rows.push_back(choice(nl_tr("MotionPlus fuer nachgebaute Wiimotes"), nl_tr("Mit MotionPlus rechnet Nintendo Land den Zeiger aus der Haltung der Wiimote "
                                   "- mit Maus oder Stick trifft der Klick dann nicht genau. 'Nur Battle Quest' schaltet ihn nur dort an, "
-                                  "wo das Schwert ihn braucht. Echte Wiimotes sind davon nicht betroffen.",
-                                  &n.wii_motionplus, {"Nur Battle Quest", "Immer", "Nie"}, d.wii_motionplus));
+                                  "wo das Schwert ihn braucht. Echte Wiimotes sind davon nicht betroffen."),
+                                  &n.wii_motionplus, {nl_tr("Nur Battle Quest"), nl_tr("Immer"), nl_tr("Nie")}, d.wii_motionplus));
         }
-        rows.push_back(header("Belegung"));
+        rows.push_back(header(nl_tr("Belegung")));
         for (int i = 0; i < kNLActionCount; i++) {
             Row r;
-            r.label = kNLActions[i].label;
-            r.help = kNLActions[i].help;
+            r.label = nl_tr(kNLActions[i].label);
+            r.help = nl_tr(kNLActions[i].help);
             r.action = i;
             rows.push_back(r);
         }
@@ -688,9 +708,9 @@ static void render_wii_page(int w, int h) {
     ImGui::SetNextWindowPos(ImVec2((w - pw) / 2, 30 * u));
     ImGui::SetNextWindowSize(ImVec2(pw, ph));
     ImGui::SetNextWindowBgAlpha(0.96f);
-    ImGui::Begin("Wiimote-Belegung & Live-Test##nl_wii", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove |
+    ImGui::Begin(nl_tr("Wiimote-Belegung & Live-Test##nl_wii"), nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove |
                  ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings);
-    if (ImGui::Button("Fertig (Esc)")) s_wii_page = false;
+    if (ImGui::Button(nl_tr("Fertig (Esc)"))) s_wii_page = false;
     ImGui::Separator();
     nl_wii_test_ui();
     ImGui::End();
@@ -821,12 +841,12 @@ static void render_menu(int w, int h) {
     const float title_x = p0.x + pad + 62 * u;
     text_at(dl, f_big, fs_big, ImVec2(title_x, p0.y + 32 * u), C_ACCENT, "NL Recomp");
     float tx = title_x + measure(f_big, fs_big, "NL Recomp").x + 14 * u;
-    text_at(dl, f_big, fs_big, ImVec2(tx, p0.y + 32 * u), C_TEXT, "|  Einstellungen");
+    text_at(dl, f_big, fs_big, ImVec2(tx, p0.y + 32 * u), C_TEXT, nl_tr("|  Einstellungen"));
     std::string ver = "NL Recomp 0.2";
     text_at(dl, f_small, fs_small, ImVec2(p1.x - pad - measure(f_small, fs_small, ver).x, p0.y + 42 * u), C_DIM, ver);
 
     // Reiter
-    const char* tabs[kTabCount] = {"Bild", "Spiel", "Ton", "Steuerung", "Online"};
+    const char* tabs[kTabCount] = {nl_tr("Bild"), nl_tr("Spiel"), nl_tr("Ton"), nl_tr("Steuerung"), "Online"};
     float tab_x = p0.x + pad;
     const float tab_y = p0.y + 86 * u, tab_h = 46 * u;
     for (int i = 0; i < kTabCount; i++) {
@@ -839,7 +859,7 @@ static void render_menu(int w, int h) {
         if (clicked(a, b)) { s_tab = i; s_sel = 0; s_scroll = 0; s_bottom = -1; }
         tab_x += tw + 12 * u;
     }
-    text_at(dl, f_small, fs_small, ImVec2(tab_x + 10 * u, tab_y + 14 * u), C_DIM, "Q / E  oder  LB / RB");
+    text_at(dl, f_small, fs_small, ImVec2(tab_x + 10 * u, tab_y + 14 * u), C_DIM, nl_tr("Q / E  oder  LB / RB"));
 
     // Bereiche
     const float list_x0 = p0.x + pad, list_x1 = p0.x + pw * 0.62f;
@@ -868,8 +888,8 @@ static void render_menu(int w, int h) {
         ImVec2 a(list_x0, y), b(list_x1, y + row_h);
         if (r.header) {
             text_at(dl, f, fs, ImVec2(a.x + 4 * u, y + row_h - fs - 10 * u), C_ACCENT, r.label);
-            if (controls && std::string(r.label) == "Belegung") {
-                const char* heads[] = {"Taste 1", "Taste 2", "Controller"};
+            if (controls && std::string(r.label) == nl_tr("Belegung")) {
+                const char* heads[] = {nl_tr("Taste 1"), nl_tr("Taste 2"), nl_tr("Controller")};
                 for (int c = 0; c < 3; c++)
                     text_center(dl, f_small, fs_small, ImVec2(cells_x + c * (cell_w + 8 * u), y), ImVec2(cells_x + c * (cell_w + 8 * u) + cell_w, y + row_h),
                                 C_DIM, heads[c]);
@@ -915,7 +935,7 @@ static void render_menu(int w, int h) {
                     dl->AddRect(ca, cb, C_EDGE, 10 * u, 0, 1.2f * u);
                 }
                 if (cs) dl->AddRect(ImVec2(ca.x - 2 * u, ca.y - 2 * u), ImVec2(cb.x + 2 * u, cb.y + 2 * u), C_SEL, 12 * u, 0, 2.5f * u);
-                std::string t = capturing ? (c < 2 ? "Taste druecken ..." : "Knopf druecken ...")
+                std::string t = capturing ? (c < 2 ? nl_tr("Taste druecken ...") : nl_tr("Knopf druecken ..."))
                                           : (c == 0 ? nl_key_name(bind.key1) : c == 1 ? nl_key_name(bind.key2) : nl_pad_name(bind.pad));
                 ImFont* cf = measure(f, fs, t).x > cell_w - 12 * u ? f_small : f;
                 float cfs = cf == f ? fs : fs_small;
@@ -928,7 +948,7 @@ static void render_menu(int w, int h) {
             const float cy = y + row_h / 2 - (r.is_default() ? 6 * u : 0);
             std::string v = r.value();
             text_center(dl, f, fs, ImVec2(vx0, cy - fs / 2), ImVec2(vx1, cy + fs / 2), C_TEXT, v);
-            if (r.is_default()) text_center(dl, f_small, fs_small, ImVec2(vx0, cy + fs / 2 - 2 * u), ImVec2(vx1, cy + fs / 2 + fs_small), C_DIM, "Standard");
+            if (r.is_default()) text_center(dl, f_small, fs_small, ImVec2(vx0, cy + fs / 2 - 2 * u), ImVec2(vx1, cy + fs / 2 + fs_small), C_DIM, nl_tr("Standard"));
             const float as = 14 * u;
             ImVec2 la(vx0, y), lb(vx0 + 40 * u, y + row_h), ra(vx1 - 40 * u, y), rb(vx1, y + row_h);
             (void)as;
@@ -937,7 +957,7 @@ static void render_menu(int w, int h) {
             if (clicked(la, lb)) { s_sel = i; r.change(-1); }
             else if (clicked(ra, rb) || (clicked(a, b) && !hit(la, lb))) { s_sel = i; r.change(+1); }
             if (r.restart) text_at(dl, f_small, fs_small, ImVec2(a.x + 20 * u + measure(f, fs, r.label).x + 12 * u, y + (row_h - fs_small) / 2 + 2 * u),
-                                   C_DIM, "(Neustart)");
+                                   C_DIM, nl_tr("(Neustart)"));
         }
         if (hit(a, b) && io.MouseDelta.x * io.MouseDelta.x + io.MouseDelta.y * io.MouseDelta.y > 0.5f) { s_sel = i; s_bottom = -1; }
         y += row_h + gap;
@@ -947,29 +967,29 @@ static void render_menu(int w, int h) {
     // Erklaerung rechts
     std::string help;
     if (s_capture_action >= 0)
-        help = s_capture_col < 2 ? "Jetzt die Taste druecken, die du fuer diese Aktion willst.\n\nEsc bricht ab."
-                                 : "Jetzt den Controller-Knopf, Stick oder Trigger druecken.\n\nEsc bricht ab.";
+        help = s_capture_col < 2 ? nl_tr("Jetzt die Taste druecken, die du fuer diese Aktion willst.\n\nEsc bricht ab.")
+                                 : nl_tr("Jetzt den Controller-Knopf, Stick oder Trigger druecken.\n\nEsc bricht ab.");
     else if (selectable(s_sel)) {
         const Row& r = rows[s_sel];
         help = r.help;
         if (r.action >= 0)
             help += std::string(help.empty() ? "" : "\n\n") +
-                    "Feld waehlen und Enter / A druecken, dann die Taste oder den Controller-Knopf. Entf / X leert das Feld. "
-                    "Eine Taste gibt es nur einmal: sie wandert hierher. Ein Controller-Knopf tauscht mit der Aktion, die ihn vorher hatte.";
-        if (r.restart) help += "\n\nWirkt nach einem Neustart.";
+                    nl_tr("Feld waehlen und Enter / A druecken, dann die Taste oder den Controller-Knopf. Entf / X leert das Feld. "
+                    "Eine Taste gibt es nur einmal: sie wandert hierher. Ein Controller-Knopf tauscht mit der Aktion, die ihn vorher hatte.");
+        if (r.restart) help += nl_tr("\n\nWirkt nach einem Neustart.");
     }
     if (s_tab == 4) {
         if (!s_online_note.empty()) help += "\n\n" + s_online_note;
         std::string st = nl_online_status();
         if (!st.empty() && nl_online_steam_ok()) help += "\n\n" + st;
         std::string enc = nl_online_encoder();
-        if (!enc.empty()) help += "\nVideo: " + enc;
+        if (!enc.empty()) help += nl_tr("\nVideo: ") + enc;
     }
     if (controls) {
         std::string gp = nl_gamepad_name();
-        help += "\n\n" + (gp.empty() ? std::string("Kein Controller erkannt.") : "Controller: " + gp);
+        help += "\n\n" + (gp.empty() ? std::string(nl_tr("Kein Controller erkannt.")) : nl_tr("Controller: ") + gp);
         if (!gp.empty())
-            help += nl_pad_has_gyro() ? (nl_pad_gyro_active() ? "\nGyro: aktiv" : "\nGyro: vorhanden, aus") : "\nGyro: keiner";
+            help += nl_pad_has_gyro() ? (nl_pad_gyro_active() ? nl_tr("\nGyro: aktiv") : nl_tr("\nGyro: vorhanden, aus")) : nl_tr("\nGyro: keiner");
     }
     {
         ImVec2 tp(help_x0 + 20 * u, list_y0 + 20 * u);
@@ -981,11 +1001,11 @@ static void render_menu(int w, int h) {
                           g_nl.res_scale != s_startup.res_scale || g_nl.aniso != s_startup.aniso || g_nl.language != s_startup.language ||
                           g_nl.async_shaders != s_startup.async_shaders || g_nl.mic != s_startup.mic;
     if (restart_needed)
-        text_at(dl, f_small, fs_small, ImVec2(list_x0, p1.y - 64 * u), C_ACCENT, "Einige Aenderungen wirken erst nach einem Neustart.");
+        text_at(dl, f_small, fs_small, ImVec2(list_x0, p1.y - 64 * u), C_ACCENT, nl_tr("Einige Aenderungen wirken erst nach einem Neustart."));
     else
-        text_at(dl, f_small, fs_small, ImVec2(list_x0, p1.y - 64 * u), C_DIM, "Esc / B: zurueck zum Spiel      Pfeile oder Stick: auswaehlen");
-    const char* btns[] = {"Weiter", s_quit_confirm ? "Wirklich?" : "Neustart", s_quit_confirm ? "Ja, beenden" : "Spiel beenden"};
-    if (s_quit_confirm) btns[1] = "Neustart";
+        text_at(dl, f_small, fs_small, ImVec2(list_x0, p1.y - 64 * u), C_DIM, nl_tr("Esc / B: zurueck zum Spiel      Pfeile oder Stick: auswaehlen"));
+    const char* btns[] = {nl_tr("Weiter"), s_quit_confirm ? nl_tr("Wirklich?") : nl_tr("Neustart"), s_quit_confirm ? nl_tr("Ja, beenden") : nl_tr("Spiel beenden")};
+    if (s_quit_confirm) btns[1] = nl_tr("Neustart");
     const float bw = 210 * u, bh = 50 * u;
     for (int i = 0; i < 3; i++) {
         ImVec2 a(p1.x - pad - (3 - i) * (bw + 14 * u) + 14 * u, p1.y - 76 * u), b(a.x + bw, a.y + bh);
@@ -1036,8 +1056,8 @@ static void draw_chat(int w, int h) {
     dl->AddRectFilled(b0, b1, col(255, 255, 255, 235), bh / 2);
     dl->AddRect(b0, b1, col(0, 174, 239), bh / 2, 0, 2 * u);
     const bool blink = (now / 500) % 2 == 0;
-    text_at(dl, f, fs, ImVec2(b0.x + 20 * u, b0.y + 13 * u), col(30, 40, 55), "Chat: " + nl_chat_input() + (blink ? "|" : ""));
-    const std::string hint = "Enter senden   Esc abbrechen";
+    text_at(dl, f, fs, ImVec2(b0.x + 20 * u, b0.y + 13 * u), col(30, 40, 55), nl_tr("Chat: ") + nl_chat_input() + (blink ? "|" : ""));
+    const std::string hint = nl_tr("Enter senden   Esc abbrechen");
     text_at(dl, f, fs * 0.8f, ImVec2(b1.x - measure(f, fs * 0.8f, hint).x - 20 * u, b0.y + 16 * u), col(120, 130, 145), hint);
 }
 

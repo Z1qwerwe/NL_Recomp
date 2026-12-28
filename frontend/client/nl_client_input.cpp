@@ -3,6 +3,7 @@
 #define NOMINMAX
 #endif
 #include "nl_client_input.h"
+#include "../nl_lang.h"
 #include "nl_hid_wiimote.h"
 
 #include <SDL3/SDL.h>
@@ -137,22 +138,22 @@ bool pad_code_down(int code) {
 std::string key_name(int vk) {
     switch (vk) {
     case 0: return "-";
-    case VK_LBUTTON: return "Linksklick";
-    case VK_RBUTTON: return "Rechtsklick";
-    case VK_MBUTTON: return "Mittelklick";
-    case VK_XBUTTON1: return "Maus 4";
-    case VK_XBUTTON2: return "Maus 5";
-    case VK_SPACE: return "Leertaste";
-    case VK_CONTROL: return "Strg";
-    case VK_SHIFT: return "Shift";
+    case VK_LBUTTON: return nl_tr("Linksklick");
+    case VK_RBUTTON: return nl_tr("Rechtsklick");
+    case VK_MBUTTON: return nl_tr("Mittelklick");
+    case VK_XBUTTON1: return nl_tr("Maus 4");
+    case VK_XBUTTON2: return nl_tr("Maus 5");
+    case VK_SPACE: return nl_tr("Leertaste");
+    case VK_CONTROL: return nl_tr("Strg");
+    case VK_SHIFT: return nl_tr("Shift");
     case VK_MENU: return "Alt";
-    case VK_RETURN: return "Enter";
-    case VK_BACK: return "Ruecktaste";
+    case VK_RETURN: return nl_tr("Enter");
+    case VK_BACK: return nl_tr("Ruecktaste");
     case VK_TAB: return "Tab";
-    case VK_UP: return "Pfeil hoch";
-    case VK_DOWN: return "Pfeil runter";
-    case VK_LEFT: return "Pfeil links";
-    case VK_RIGHT: return "Pfeil rechts";
+    case VK_UP: return nl_tr("Pfeil hoch");
+    case VK_DOWN: return nl_tr("Pfeil runter");
+    case VK_LEFT: return nl_tr("Pfeil links");
+    case VK_RIGHT: return nl_tr("Pfeil rechts");
     }
     UINT sc = MapVirtualKeyW(vk, MAPVK_VK_TO_VSC);
     wchar_t buf[64] = {};
@@ -161,7 +162,7 @@ std::string key_name(int vk) {
         WideCharToMultiByte(CP_UTF8, 0, buf, -1, out, sizeof(out), nullptr, nullptr);
         return out;
     }
-    return "Taste " + std::to_string(vk);
+    return nl_tr("Taste ") + std::to_string(vk);
 }
 
 std::string pad_name(int code) {
@@ -172,19 +173,19 @@ std::string pad_name(int code) {
                                        "Steuerkreuz hoch", "Steuerkreuz runter", "Steuerkreuz links", "Steuerkreuz rechts", "Misc",
                                        "Paddle 1", "Paddle 2", "Paddle 3", "Paddle 4", "Touchpad"};
         const int b = code - 1;
-        return b < (int)(sizeof(kNames) / sizeof(kNames[0])) ? kNames[b] : "Knopf " + std::to_string(b);
+        return b < (int)(sizeof(kNames) / sizeof(kNames[0])) ? std::string(nl_tr(kNames[b])) : nl_tr("Knopf ") + std::to_string(b);
     }
     const int axis = (code - kPadAxis) / 2;
     const bool neg = ((code - kPadAxis) & 1) != 0;
     switch (axis) {
     case SDL_GAMEPAD_AXIS_LEFT_TRIGGER: return "LT/L2";
     case SDL_GAMEPAD_AXIS_RIGHT_TRIGGER: return "RT/R2";
-    case SDL_GAMEPAD_AXIS_LEFTX: return neg ? "Linker Stick links" : "Linker Stick rechts";
-    case SDL_GAMEPAD_AXIS_LEFTY: return neg ? "Linker Stick hoch" : "Linker Stick runter";
-    case SDL_GAMEPAD_AXIS_RIGHTX: return neg ? "Rechter Stick links" : "Rechter Stick rechts";
-    case SDL_GAMEPAD_AXIS_RIGHTY: return neg ? "Rechter Stick hoch" : "Rechter Stick runter";
+    case SDL_GAMEPAD_AXIS_LEFTX: return neg ? nl_tr("Linker Stick links") : nl_tr("Linker Stick rechts");
+    case SDL_GAMEPAD_AXIS_LEFTY: return neg ? nl_tr("Linker Stick hoch") : nl_tr("Linker Stick runter");
+    case SDL_GAMEPAD_AXIS_RIGHTX: return neg ? nl_tr("Rechter Stick links") : nl_tr("Rechter Stick rechts");
+    case SDL_GAMEPAD_AXIS_RIGHTY: return neg ? nl_tr("Rechter Stick hoch") : nl_tr("Rechter Stick runter");
     }
-    return "Achse " + std::to_string(axis);
+    return nl_tr("Achse ") + std::to_string(axis);
 }
 
 bool act_down(int a, bool allow_mouse_buttons) {
@@ -246,7 +247,7 @@ std::string buttons_text(uint16_t b) {
         {NLW_UP, "Hoch"}, {NLW_DOWN, "Runter"}, {NLW_LEFT, "Links"}, {NLW_RIGHT, "Rechts"}, {NLW_C, "C"}, {NLW_Z, "Z"}};
     std::string s;
     for (auto& e : k)
-        if (b & e.bit) s += std::string(s.empty() ? "" : " ") + e.n;
+        if (b & e.bit) s += std::string(s.empty() ? "" : " ") + nl_tr(e.n);
     return s.empty() ? "-" : s;
 }
 }  // namespace
@@ -509,38 +510,38 @@ bool nlin_ui(ImFont* big) {
     auto yes_no = [&](bool v, const char* y, const char* n) { ImGui::TextColored(v ? ok : bad, "%s", v ? y : n); };
 
     if (big) ImGui::PushFont(big);
-    ImGui::TextColored(accent, "Steuerung");
+    ImGui::TextColored(accent, nl_tr("Steuerung"));
     if (big) ImGui::PopFont();
-    ImGui::TextDisabled("Du spielst als Wiimote (mit Nunchuk). Hier stellst du ein, womit.");
+    ImGui::TextDisabled(nl_tr("Du spielst als Wiimote (mit Nunchuk). Hier stellst du ein, womit."));
     ImGui::Separator();
 
     // ---------------------------------------------------------------- echte Wiimotes
-    ImGui::TextColored(accent, "Echte Wiimotes (Bluetooth)");
+    ImGui::TextColored(accent, nl_tr("Echte Wiimotes (Bluetooth)"));
     if (!s_hid) {
-        ImGui::TextWrapped("Im Spiel werden echte Wiimotes automatisch als eigene Spieler eingehaengt (Bluetooth koppeln reicht). "
-                           "Ob sie gesehen werden, Zeiger und Akku: im Menue unter Steuerung > Wiimotes.");
+        ImGui::TextWrapped(nl_tr("Im Spiel werden echte Wiimotes automatisch als eigene Spieler eingehaengt (Bluetooth koppeln reicht). "
+                           "Ob sie gesehen werden, Zeiger und Akku: im Menue unter Steuerung > Wiimotes."));
         ImGui::Spacing();
     }
     const auto list = s_hid ? nl_hidwii_list() : std::vector<NLHidWiimoteState>{};
     if (s_hid) {
     {
         std::scoped_lock l(s_mx);
-        if (ImGui::Checkbox("Echte Wiimote benutzen, wenn eine verbunden ist", &s_use_wiimote)) changed = true;
+        if (ImGui::Checkbox(nl_tr("Echte Wiimote benutzen, wenn eine verbunden ist"), &s_use_wiimote)) changed = true;
     }
     if (nl_hidwii_game_here()) {
-        ImGui::TextColored(bad, "NL Recomp laeuft auf diesem PC - echte Wiimotes gehoeren dann dem Spiel.");
-        ImGui::TextWrapped("Zwei Programme koennen nicht gleichzeitig dieselbe Wiimote benutzen. Zum Testen auf einem PC: "
-                           "Wiimote im Spiel benutzen (sie ist dort automatisch ein Spieler), hier Maus/Controller.");
+        ImGui::TextColored(bad, nl_tr("NL Recomp laeuft auf diesem PC - echte Wiimotes gehoeren dann dem Spiel."));
+        ImGui::TextWrapped(nl_tr("Zwei Programme koennen nicht gleichzeitig dieselbe Wiimote benutzen. Zum Testen auf einem PC: "
+                           "Wiimote im Spiel benutzen (sie ist dort automatisch ein Spieler), hier Maus/Controller."));
     } else if (list.empty()) {
-        ImGui::TextColored(dim, "Keine Wiimote verbunden.");
+        ImGui::TextColored(dim, nl_tr("Keine Wiimote verbunden."));
     } else {
-        ImGui::Text("%d verbunden", (int)list.size());
+        ImGui::Text(nl_tr("%d verbunden"), (int)list.size());
         if (ImGui::BeginTable("##wiimotes", 6, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH)) {
             ImGui::TableSetupColumn("Wiimote");
-            ImGui::TableSetupColumn("Akku");
+            ImGui::TableSetupColumn(nl_tr("Akku"));
             ImGui::TableSetupColumn("Nunchuk");
             ImGui::TableSetupColumn("MotionPlus");
-            ImGui::TableSetupColumn("Sensorleiste");
+            ImGui::TableSetupColumn(nl_tr("Sensorleiste"));
             ImGui::TableSetupColumn("");
             ImGui::TableHeadersRow();
             for (int i = 0; i < (int)list.size(); i++) {
@@ -552,107 +553,107 @@ bool nlin_ui(ImFont* big) {
                 if (w.battery >= 0) ImGui::TextColored(w.battery <= 15 ? bad : ok, "%d %%", w.battery);
                 else ImGui::TextDisabled("?");
                 ImGui::TableNextColumn();
-                yes_no(w.nunchuk, "ja", "nein");
+                yes_no(w.nunchuk, nl_tr("ja"), nl_tr("nein"));
                 ImGui::TableNextColumn();
-                yes_no(w.motion_plus, "ja", "nein");
+                yes_no(w.motion_plus, nl_tr("ja"), nl_tr("nein"));
                 ImGui::TableNextColumn();
-                if (w.ir_seen) ImGui::TextColored(ok, "gesehen (%d Punkte)", w.ir_dots);
-                else ImGui::TextColored(bad, "nicht gesehen");
+                if (w.ir_seen) ImGui::TextColored(ok, nl_tr("gesehen (%d Punkte)"), w.ir_dots);
+                else ImGui::TextColored(bad, nl_tr("nicht gesehen"));
                 ImGui::TableNextColumn();
                 std::scoped_lock l(s_mx);
                 const bool active = s_use_wiimote && s_wiimote_index == i;
                 ImGui::PushID(i);
-                if (active) ImGui::TextColored(accent, "in Benutzung");
-                else if (ImGui::SmallButton("Diese benutzen")) { s_wiimote_index = i; s_use_wiimote = true; changed = true; }
+                if (active) ImGui::TextColored(accent, nl_tr("in Benutzung"));
+                else if (ImGui::SmallButton(nl_tr("Diese benutzen"))) { s_wiimote_index = i; s_use_wiimote = true; changed = true; }
                 ImGui::PopID();
             }
             ImGui::EndTable();
         }
     }
-    if (ImGui::TreeNode("So verbindest du eine Wiimote")) {
-        ImGui::TextWrapped("1. Windows-Einstellungen > Bluetooth und Geraete > Geraet hinzufuegen > Bluetooth.\n"
+    if (ImGui::TreeNode(nl_tr("So verbindest du eine Wiimote"))) {
+        ImGui::TextWrapped(nl_tr("1. Windows-Einstellungen > Bluetooth und Geraete > Geraet hinzufuegen > Bluetooth.\n"
                            "2. An der Wiimote 1 und 2 gleichzeitig druecken (oder den roten Sync-Knopf im Batteriefach). "
                            "Die Lampen blinken.\n"
                            "3. 'Nintendo RVL-CNT-01' auswaehlen. Fragt Windows nach einer PIN: einfach leer lassen und weiter.\n"
                            "4. Sie taucht hier nach ein paar Sekunden auf. Danach reicht ein Knopfdruck an der Wiimote.\n\n"
                            "Am einfachsten geht es mit einer DolphinBar (Modus 4) - die ist auch gleich die Sensorleiste.\n"
                            "Fuer den Zeiger braucht die Wiimote eine Sensorleiste (oder zwei Kerzen) ueber oder unter dem Bildschirm. "
-                           "Ohne Sensorleiste zielst du mit der Maus.");
+                           "Ohne Sensorleiste zielst du mit der Maus."));
         ImGui::TreePop();
     }
     }   // s_hid
     ImGui::Spacing();
 
     // ---------------------------------------------------------------- Controller / Maus
-    ImGui::TextColored(accent, "Controller, Maus und Tastatur");
+    ImGui::TextColored(accent, nl_tr("Controller, Maus und Tastatur"));
     {
         std::scoped_lock l(s_mx);
         if (s_pad) {
-            ImGui::Text("Controller: %s", s_pad_name.c_str());
+            ImGui::Text(nl_tr("Controller: %s"), s_pad_name.c_str());
             if (s_pad_gyro) {
-                if (ImGui::Checkbox("Gyro des Controllers als Wiimote-Bewegung", &s_use_pad_gyro)) changed = true;
+                if (ImGui::Checkbox(nl_tr("Gyro des Controllers als Wiimote-Bewegung"), &s_use_pad_gyro)) changed = true;
             } else {
-                ImGui::TextColored(dim, "Dieser Controller hat keinen Bewegungssensor - Bewegung kommt vom Zeiger.");
+                ImGui::TextColored(dim, nl_tr("Dieser Controller hat keinen Bewegungssensor - Bewegung kommt vom Zeiger."));
             }
         } else {
-            ImGui::TextColored(dim, "Kein Controller. Xbox, PlayStation, Switch Pro ... einfach einstecken.");
+            ImGui::TextColored(dim, nl_tr("Kein Controller. Xbox, PlayStation, Switch Pro ... einfach einstecken."));
         }
-        if (ImGui::Checkbox("Wiimote quer halten (Steuerkreuz gedreht, z.B. Mario Chase)", &s_sideways)) changed = true;
-        if (ImGui::Checkbox("Meinen Zeiger anzeigen", &s_show_pointer)) changed = true;
-        if (ImGui::Checkbox("Sensorleiste mit Gyro nachbauen (wie Dolphin)", &s_gyro_pointer)) changed = true;
-        ImGui::TextColored(dim, "Echte Wiimote mit MotionPlus ohne Sensorleiste oder Controller mit Gyro: drehen = Zeiger links/rechts, "
-                                "neigen = hoch/runter. Zeigt er daneben: auf die Bildmitte zielen und 'Zentrieren' druecken.");
+        if (ImGui::Checkbox(nl_tr("Wiimote quer halten (Steuerkreuz gedreht, z.B. Mario Chase)"), &s_sideways)) changed = true;
+        if (ImGui::Checkbox(nl_tr("Meinen Zeiger anzeigen"), &s_show_pointer)) changed = true;
+        if (ImGui::Checkbox(nl_tr("Sensorleiste mit Gyro nachbauen (wie Dolphin)"), &s_gyro_pointer)) changed = true;
+        ImGui::TextColored(dim, nl_tr("Echte Wiimote mit MotionPlus ohne Sensorleiste oder Controller mit Gyro: drehen = Zeiger links/rechts, "
+                                "neigen = hoch/runter. Zeigt er daneben: auf die Bildmitte zielen und 'Zentrieren' druecken."));
         if (s_gyro_pointer) {
             ImGui::SetNextItemWidth(320);
-            if (ImGui::SliderFloat("Drehen fuer die ganze Breite", &s_gyro_yaw_range, 5.0f, 90.0f, "%.0f Grad")) changed = true;
+            if (ImGui::SliderFloat(nl_tr("Drehen fuer die ganze Breite"), &s_gyro_yaw_range, 5.0f, 90.0f, nl_tr("%.0f Grad"))) changed = true;
             ImGui::SetNextItemWidth(320);
-            if (ImGui::SliderFloat("Neigen fuer die ganze Hoehe", &s_gyro_pitch_range, 5.0f, 90.0f, "%.0f Grad")) changed = true;
+            if (ImGui::SliderFloat(nl_tr("Neigen fuer die ganze Hoehe"), &s_gyro_pitch_range, 5.0f, 90.0f, nl_tr("%.0f Grad"))) changed = true;
         }
     }
-    ImGui::TextColored(dim, "Ohne echte Sensoren dreht sich die Wiimote dahin, wo dein Zeiger ist: Maus schnell bewegen = Schwung "
-                            "(z.B. das Schwert in Battle Quest). Kippen und Schuetteln gehen ueber Tasten.");
+    ImGui::TextColored(dim, nl_tr("Ohne echte Sensoren dreht sich die Wiimote dahin, wo dein Zeiger ist: Maus schnell bewegen = Schwung "
+                            "(z.B. das Schwert in Battle Quest). Kippen und Schuetteln gehen ueber Tasten."));
     ImGui::Spacing();
 
     // ---------------------------------------------------------------- Live-Test
-    ImGui::TextColored(accent, "Live-Test");
+    ImGui::TextColored(accent, nl_tr("Live-Test"));
     {
         std::scoped_lock l(s_mx);
         static const char* kSrc[] = {"Maus + Tastatur", "Controller", "echte Wiimote"};
-        ImGui::Text("Spielt mit: %s", kSrc[std::clamp(s_last_source, 0, 2)]);
-        ImGui::Text("Knoepfe: %s", buttons_text(s_last_in.wbuttons).c_str());
-        ImGui::Text("Nunchuk-Stick: %.2f / %.2f", s_last_in.nx / 32767.0f, s_last_in.ny / 32767.0f);
+        ImGui::Text(nl_tr("Spielt mit: %s"), nl_tr(kSrc[std::clamp(s_last_source, 0, 2)]));
+        ImGui::Text(nl_tr("Knoepfe: %s"), buttons_text(s_last_in.wbuttons).c_str());
+        ImGui::Text(nl_tr("Nunchuk-Stick: %.2f / %.2f"), s_last_in.nx / 32767.0f, s_last_in.ny / 32767.0f);
         if (s_last_in.flags & IN_POINTER)
-            ImGui::Text("Zeiger: %.0f %% / %.0f %%  (%s)", s_last_in.px / 655.35f, s_last_in.py / 655.35f,
-                        (s_last_in.flags & IN_PTR_IR) ? "Wiimote-Kamera" : s_ptr_src == PTR_GYRO ? "Gyro (nachgebaute Sensorleiste)"
-                        : s_ptr_src == PTR_STICK ? "Stick" : "Maus");
-        else ImGui::TextColored(dim, "Zeiger: keiner (Maus aufs TV-Bild, rechter Stick oder Wiimote auf die Sensorleiste)");
+            ImGui::Text(nl_tr("Zeiger: %.0f %% / %.0f %%  (%s)"), s_last_in.px / 655.35f, s_last_in.py / 655.35f,
+                        (s_last_in.flags & IN_PTR_IR) ? nl_tr("Wiimote-Kamera") : s_ptr_src == PTR_GYRO ? nl_tr("Gyro (nachgebaute Sensorleiste)")
+                        : s_ptr_src == PTR_STICK ? "Stick" : nl_tr("Maus"));
+        else ImGui::TextColored(dim, nl_tr("Zeiger: keiner (Maus aufs TV-Bild, rechter Stick oder Wiimote auf die Sensorleiste)"));
         if (s_last_in.flags & IN_IMU_REAL)
-            ImGui::Text("Bewegung: echte Sensoren  -  Gyro %.2f %.2f %.2f rad/s", s_last_in.gyro[0], s_last_in.gyro[1], s_last_in.gyro[2]);
+            ImGui::Text(nl_tr("Bewegung: echte Sensoren  -  Gyro %.2f %.2f %.2f rad/s"), s_last_in.gyro[0], s_last_in.gyro[1], s_last_in.gyro[2]);
         else
-            ImGui::Text("Bewegung: nachgebaut  -  drehen %.0f, neigen %.0f, kippen %.0f Grad%s", s_last_in.yaw / 100.0f,
-                        s_last_in.pitch / 100.0f, s_last_in.roll / 100.0f, s_last_in.shake ? ", schuetteln" : "");
+            ImGui::Text(nl_tr("Bewegung: nachgebaut  -  drehen %.0f, neigen %.0f, kippen %.0f Grad%s"), s_last_in.yaw / 100.0f,
+                        s_last_in.pitch / 100.0f, s_last_in.roll / 100.0f, s_last_in.shake ? nl_tr(", schuetteln") : "");
     }
     ImGui::Spacing();
 
     // ---------------------------------------------------------------- Belegung
-    ImGui::TextColored(accent, "Belegung");
-    ImGui::TextColored(dim, "Klick auf ein Feld und druecke die neue Taste / den Knopf. Rechtsklick loescht. Esc bricht ab.");
+    ImGui::TextColored(accent, nl_tr("Belegung"));
+    ImGui::TextColored(dim, nl_tr("Klick auf ein Feld und druecke die neue Taste / den Knopf. Rechtsklick loescht. Esc bricht ab."));
     if (ImGui::BeginTable("##binds", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp)) {
         ImGui::TableSetupColumn("Wiimote", 0, 1.4f);
-        ImGui::TableSetupColumn("Taste 1", 0, 1.0f);
-        ImGui::TableSetupColumn("Taste 2", 0, 1.0f);
-        ImGui::TableSetupColumn("Controller", 0, 1.2f);
+        ImGui::TableSetupColumn(nl_tr("Taste 1"), 0, 1.0f);
+        ImGui::TableSetupColumn(nl_tr("Taste 2"), 0, 1.0f);
+        ImGui::TableSetupColumn(nl_tr("Controller"), 0, 1.2f);
         ImGui::TableHeadersRow();
         std::scoped_lock l(s_mx);
         for (int a = 0; a < A_COUNT; a++) {
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
-            ImGui::Text("%s", kActs[a].label);
+            ImGui::Text("%s", nl_tr(kActs[a].label));
             for (int slot = 0; slot < 3; slot++) {
                 ImGui::TableNextColumn();
                 ImGui::PushID(a * 4 + slot);
                 const bool cap = s_cap_act == a && s_cap_slot == slot;
-                std::string txt = cap ? (slot == 2 ? "Knopf druecken ..." : "Taste druecken ...")
+                std::string txt = cap ? (slot == 2 ? nl_tr("Knopf druecken ...") : nl_tr("Taste druecken ..."))
                                       : slot == 2 ? pad_name(s_binds[a].pad) : key_name(s_binds[a].key[slot]);
                 if (ImGui::Button(txt.c_str(), ImVec2(-1, 0)) && !cap) {
                     s_cap_act = a;
@@ -676,19 +677,19 @@ bool nlin_ui(ImFont* big) {
         if (s_prev_cap >= 0 && s_cap_act < 0) changed = true;   // gerade fertig belegt
         s_prev_cap = s_cap_act;
     }
-    if (ImGui::Button("Alles auf Standard")) {
+    if (ImGui::Button(nl_tr("Alles auf Standard"))) {
         std::scoped_lock l(s_mx);
         default_binds();
         changed = true;
     }
-    if (ImGui::TreeNode("Erweitert: Achsen der echten Wiimote")) {
-        ImGui::TextWrapped("Falls sich beim Kippen oder Drehen mit einer echten Wiimote etwas falsch herum bewegt, hier umdrehen.");
+    if (ImGui::TreeNode(nl_tr("Erweitert: Achsen der echten Wiimote"))) {
+        ImGui::TextWrapped(nl_tr("Falls sich beim Kippen oder Drehen mit einer echten Wiimote etwas falsch herum bewegt, hier umdrehen."));
         std::scoped_lock l(s_mx);
         bool x = s_acc_x_sign > 0, p = s_mpls_sign[0] < 0, y = s_mpls_sign[1] < 0, r = s_mpls_sign[2] < 0;
-        if (ImGui::Checkbox("Kippen links/rechts umdrehen", &x)) { s_acc_x_sign = x ? 1 : -1; changed = true; }
-        if (ImGui::Checkbox("MotionPlus hoch/runter umdrehen", &p)) { s_mpls_sign[0] = p ? -1 : 1; changed = true; }
-        if (ImGui::Checkbox("MotionPlus links/rechts drehen umdrehen", &y)) { s_mpls_sign[1] = y ? -1 : 1; changed = true; }
-        if (ImGui::Checkbox("MotionPlus kippen umdrehen", &r)) { s_mpls_sign[2] = r ? -1 : 1; changed = true; }
+        if (ImGui::Checkbox(nl_tr("Kippen links/rechts umdrehen"), &x)) { s_acc_x_sign = x ? 1 : -1; changed = true; }
+        if (ImGui::Checkbox(nl_tr("MotionPlus hoch/runter umdrehen"), &p)) { s_mpls_sign[0] = p ? -1 : 1; changed = true; }
+        if (ImGui::Checkbox(nl_tr("MotionPlus links/rechts drehen umdrehen"), &y)) { s_mpls_sign[1] = y ? -1 : 1; changed = true; }
+        if (ImGui::Checkbox(nl_tr("MotionPlus kippen umdrehen"), &r)) { s_mpls_sign[2] = r ? -1 : 1; changed = true; }
         ImGui::TreePop();
     }
     return changed;
