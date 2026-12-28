@@ -126,7 +126,7 @@ void nl_write_resolution_pack(const std::filesystem::path& data_dir) {
     std::ofstream f(dir / "rules.txt");
     f << "# Wird von NintendoLand.exe geschrieben - im Spiel unter Esc -> Bild einstellen\n"
          "[Definition]\n"
-         "titleIds = 0005000010101E00,0005000010101F00,0005000010102100\n"
+         "titleIds = 0005000010101E00,0005000010101F00,0005000010102000,0005000010102100\n"
          "name = NL Recomp\n"
          "version = 6\n\n";
     const float s = kResScales[g_nl.res_scale].factor;
