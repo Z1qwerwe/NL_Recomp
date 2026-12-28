@@ -27,6 +27,7 @@ struct NLSettings {
     int window_w = 1280, window_h = 720;
     // Spiel
     int language = 3;            // Konsolensprache (3 = Deutsch), Neustart
+    int menu_language = 0;       // Menue: 0 wie das Spiel, 1 Englisch, 2 Deutsch, 3 Franzoesisch, 4 Spanisch
     bool async_shaders = true;   // Shader im Hintergrund kompilieren (Neustart)
     int start_view = 1;          // 0 TV, 1 GamePad
     // Ton

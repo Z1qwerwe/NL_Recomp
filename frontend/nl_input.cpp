@@ -5,6 +5,7 @@
 // jede Aktion auf einen virtuellen Knopf unseres Controllers, und wir entscheiden selbst,
 // welche Tasten/Knoepfe ihn ausloesen: 2 Tasten + 1 Controller-Knopf pro Aktion.
 #include "nl_app.h"
+#include "nl_lang.h"
 #include "nl_screens.h"
 #include "Cafe/HW/Latte/Core/Latte.h"
 
@@ -200,26 +201,26 @@ static void load_bindings() {
 std::string nl_key_name(uint32_t vk) {
     if (!vk) return "-";
     switch (vk) {
-    case VK_LBUTTON: return "Linke Maustaste";
-    case VK_RBUTTON: return "Rechte Maustaste";
-    case VK_MBUTTON: return "Mittlere Maustaste";
-    case VK_LCONTROL: return "Strg links";
-    case VK_RCONTROL: return "Strg rechts";
-    case VK_LSHIFT: return "Shift links";
-    case VK_RSHIFT: return "Shift rechts";
-    case VK_SPACE: return "Leertaste";
-    case VK_RETURN: return "Enter";
-    case VK_BACK: return "Ruecktaste";
+    case VK_LBUTTON: return nl_tr("Linke Maustaste");
+    case VK_RBUTTON: return nl_tr("Rechte Maustaste");
+    case VK_MBUTTON: return nl_tr("Mittlere Maustaste");
+    case VK_LCONTROL: return nl_tr("Strg links");
+    case VK_RCONTROL: return nl_tr("Strg rechts");
+    case VK_LSHIFT: return nl_tr("Shift links");
+    case VK_RSHIFT: return nl_tr("Shift rechts");
+    case VK_SPACE: return nl_tr("Leertaste");
+    case VK_RETURN: return nl_tr("Enter");
+    case VK_BACK: return nl_tr("Ruecktaste");
     case VK_TAB: return "Tab";
-    case VK_UP: return "Pfeil hoch";
-    case VK_DOWN: return "Pfeil runter";
-    case VK_LEFT: return "Pfeil links";
-    case VK_RIGHT: return "Pfeil rechts";
+    case VK_UP: return nl_tr("Pfeil hoch");
+    case VK_DOWN: return nl_tr("Pfeil runter");
+    case VK_LEFT: return nl_tr("Pfeil links");
+    case VK_RIGHT: return nl_tr("Pfeil rechts");
     }
     LONG sc = MapVirtualKeyA(vk, MAPVK_VK_TO_VSC_EX) << 16;
     char name[64];
     if (GetKeyNameTextA(sc, name, sizeof(name)) > 0) return name;
-    return "Taste " + std::to_string(vk);
+    return nl_tr("Taste ") + std::to_string(vk);
 }
 
 std::string nl_pad_name(int code) {
@@ -227,36 +228,36 @@ std::string nl_pad_name(int code) {
     const bool ps = t == NLPadType::PlayStation, xb = t == NLPadType::Xbox, nin = t == NLPadType::Nintendo;
     switch (code) {
     case -1: return "-";
-    case P_SOUTH: return ps ? "Kreuz" : xb ? "A" : nin ? "B (unten)" : "Unten-Knopf";
-    case P_EAST: return ps ? "Kreis" : xb ? "B" : nin ? "A (rechts)" : "Rechts-Knopf";
-    case P_WEST: return ps ? "Viereck" : xb ? "X" : nin ? "Y (links)" : "Links-Knopf";
-    case P_NORTH: return ps ? "Dreieck" : xb ? "Y" : nin ? "X (oben)" : "Oben-Knopf";
-    case P_BACK: return ps ? "Create" : xb ? "View" : nin ? "Minus" : "Back";
-    case P_GUIDE: return ps ? "PS-Taste" : xb ? "Xbox-Taste" : "Home";
-    case P_START: return ps ? "Options" : xb ? "Menu" : nin ? "Plus" : "Start";
-    case P_LSTICK: return ps ? "L3" : "L-Stick druecken";
-    case P_RSTICK: return ps ? "R3" : "R-Stick druecken";
+    case P_SOUTH: return ps ? nl_tr("Kreuz") : xb ? "A" : nin ? nl_tr("B (unten)") : nl_tr("Unten-Knopf");
+    case P_EAST: return ps ? nl_tr("Kreis") : xb ? "B" : nin ? nl_tr("A (rechts)") : nl_tr("Rechts-Knopf");
+    case P_WEST: return ps ? nl_tr("Viereck") : xb ? "X" : nin ? nl_tr("Y (links)") : nl_tr("Links-Knopf");
+    case P_NORTH: return ps ? nl_tr("Dreieck") : xb ? "Y" : nin ? nl_tr("X (oben)") : nl_tr("Oben-Knopf");
+    case P_BACK: return ps ? "Create" : xb ? "View" : nin ? nl_tr("Minus") : "Back";
+    case P_GUIDE: return ps ? nl_tr("PS-Taste") : xb ? nl_tr("Xbox-Taste") : "Home";
+    case P_START: return ps ? "Options" : xb ? "Menu" : nin ? nl_tr("Plus") : "Start";
+    case P_LSTICK: return ps ? "L3" : nl_tr("L-Stick druecken");
+    case P_RSTICK: return ps ? "R3" : nl_tr("R-Stick druecken");
     case P_LB: return ps ? "L1" : xb ? "LB" : "L";
     case P_RB: return ps ? "R1" : xb ? "RB" : "R";
-    case P_UP: return "Steuerkreuz hoch";
-    case P_DOWN: return "Steuerkreuz runter";
-    case P_LEFT: return "Steuerkreuz links";
-    case P_RIGHT: return "Steuerkreuz rechts";
-    case P_MISC: return ps ? "Mikrofon-Taste" : xb ? "Share" : "Capture";
+    case P_UP: return nl_tr("Steuerkreuz hoch");
+    case P_DOWN: return nl_tr("Steuerkreuz runter");
+    case P_LEFT: return nl_tr("Steuerkreuz links");
+    case P_RIGHT: return nl_tr("Steuerkreuz rechts");
+    case P_MISC: return ps ? nl_tr("Mikrofon-Taste") : xb ? "Share" : "Capture";
     case P_PADDLE1: case P_PADDLE2: case P_PADDLE3: case P_PADDLE4: return "Paddle " + std::to_string(code - P_PADDLE1 + 1);
     case P_TOUCHPAD: return "Touchpad";
-    case kAxisXP: return "L-Stick rechts";
-    case kAxisXN: return "L-Stick links";
-    case kAxisYP: return "L-Stick runter";
-    case kAxisYN: return "L-Stick hoch";
-    case kRotationXP: return "R-Stick rechts";
-    case kRotationXN: return "R-Stick links";
-    case kRotationYP: return "R-Stick runter";
-    case kRotationYN: return "R-Stick hoch";
+    case kAxisXP: return nl_tr("L-Stick rechts");
+    case kAxisXN: return nl_tr("L-Stick links");
+    case kAxisYP: return nl_tr("L-Stick runter");
+    case kAxisYN: return nl_tr("L-Stick hoch");
+    case kRotationXP: return nl_tr("R-Stick rechts");
+    case kRotationXN: return nl_tr("R-Stick links");
+    case kRotationYP: return nl_tr("R-Stick runter");
+    case kRotationYN: return nl_tr("R-Stick hoch");
     case kTriggerXP: return ps ? "L2" : xb ? "LT" : "ZL";
     case kTriggerYP: return ps ? "R2" : xb ? "RT" : "ZR";
     }
-    return "Knopf " + std::to_string(code);
+    return nl_tr("Knopf ") + std::to_string(code);
 }
 
 std::string nl_gamepad_name() {

@@ -6,6 +6,7 @@
 // ohne Cemus Oberflaeche.
 #include "WindowSystem.h"
 #include "nl_app.h"
+#include "nl_lang.h"
 #include "nl_screens.h"
 
 #include "Cafe/CafeSystem.h"
@@ -430,10 +431,10 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         }
         nl_input_hotplug();
-        const char* view = g_nl_screens.mode ? (LatteGPUState.isDRCPrimary ? "GamePad gross" : "TV gross")
-                                             : (LatteGPUState.isDRCPrimary ? "GamePad-Bild" : "TV-Bild");
-        std::string t = s_loading ? std::string("NL Recomp - laedt ...")
-                                  : fmt::format("NL Recomp - {:.0f} FPS - {}   |   Tab: Bilder tauschen   Klick ins Bild: Maus-Kamera   Esc: Maus frei / Menue",
+        const char* view = g_nl_screens.mode ? (LatteGPUState.isDRCPrimary ? nl_tr("GamePad gross") : nl_tr("TV gross"))
+                                             : (LatteGPUState.isDRCPrimary ? nl_tr("GamePad-Bild") : nl_tr("TV-Bild"));
+        std::string t = s_loading ? std::string(nl_tr("NL Recomp - laedt ..."))
+                                  : fmt::format(fmt::runtime(nl_tr("NL Recomp - {:.0f} FPS - {}   |   Tab: Bilder tauschen   Klick ins Bild: Maus-Kamera   Esc: Maus frei / Menue")),
                                                 s_fps.load(), view);
         SetWindowTextW(s_window, boost::nowide::widen(t).c_str());
         return 0;
@@ -577,7 +578,7 @@ int main(int argc, char* argv[]) {
     GetConfigHandle().Save();
 
     if (!create_default_dirs(ActiveSettings::GetMlcPath()))
-        fatal("Konnte den Datenordner nicht anlegen: " + _pathToUtf8(data_dir));
+        fatal(nl_tr("Konnte den Datenordner nicht anlegen: ") + _pathToUtf8(data_dir));
     ActiveSettings::Init();
     LatteOverlay_init();
 
@@ -610,11 +611,11 @@ int main(int argc, char* argv[]) {
     nl_menu_install();
 
     if (game_path.empty())
-        fatal("Kein Spiel angegeben. Bitte ueber den Launcher starten.");
+        fatal(nl_tr("Kein Spiel angegeben. Bitte ueber den Launcher starten."));
 
     // Fenster
     s_window = make_window(L"NL Recomp", g_nl.window_w, g_nl.window_h);
-    if (!s_window) fatal("Fenster konnte nicht erstellt werden.");
+    if (!s_window) fatal(nl_tr("Fenster konnte nicht erstellt werden."));
     if (g_nl.gamepad_window) {
         s_pad_window = make_window(L"NL Recomp - GamePad", 854, 480);
         g_window_info.pad_open = s_pad_window != nullptr;
@@ -642,14 +643,14 @@ int main(int argc, char* argv[]) {
 
     // Renderer (Vulkan) an unser Fenster haengen
     if (!InitializeGlobalVulkan() || !g_vulkan_available)
-        fatal("Vulkan ist nicht verfuegbar. Grafiktreiber aktualisieren.");
+        fatal(nl_tr("Vulkan ist nicht verfuegbar. Grafiktreiber aktualisieren."));
     try {
         g_renderer = std::make_unique<VulkanRenderer>();
         VulkanRenderer::GetInstance()->InitializeSurface({g_window_info.phys_width, g_window_info.phys_height}, true);
         if (s_pad_window)
             VulkanRenderer::GetInstance()->InitializeSurface({g_window_info.phys_pad_width, g_window_info.phys_pad_height}, false);
     } catch (const std::exception& ex) {
-        fatal(std::string("Vulkan-Fehler: ") + ex.what());
+        fatal(std::string(nl_tr("Vulkan-Fehler: ")) + ex.what());
     }
 
     // Spiel vorbereiten und starten
@@ -658,11 +659,11 @@ int main(int argc, char* argv[]) {
         CafeTitleList::AddTitleFromPath(game_path);
         TitleId base_id;
         if (!CafeTitleList::FindBaseTitleId(title.GetAppTitleId(), base_id))
-            fatal("Spieldateien nicht gefunden: " + _pathToUtf8(game_path));
+            fatal(nl_tr("Spieldateien nicht gefunden: ") + _pathToUtf8(game_path));
         if (CafeSystem::PrepareForegroundTitle(base_id) != CafeSystem::PREPARE_STATUS_CODE::SUCCESS)
-            fatal("Spiel konnte nicht geladen werden: " + _pathToUtf8(game_path));
+            fatal(nl_tr("Spiel konnte nicht geladen werden: ") + _pathToUtf8(game_path));
     } else if (CafeSystem::PrepareForegroundTitleFromStandaloneRPX(game_path) != CafeSystem::PREPARE_STATUS_CODE::SUCCESS) {
-        fatal("Spiel konnte nicht geladen werden: " + _pathToUtf8(game_path));
+        fatal(nl_tr("Spiel konnte nicht geladen werden: ") + _pathToUtf8(game_path));
     }
     // Beim Start fragt Nintendo Land auf dem GamePad nach Dingen -> erst das GamePad-Bild zeigen
     if (!s_pad_window) LatteGPUState.isDRCPrimary = g_nl.start_view == 1;

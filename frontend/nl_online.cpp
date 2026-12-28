@@ -1,6 +1,7 @@
 // Nintendo Land Recomp - Online als Host: Raum mit Code ueber Steam, TV-Bild und Ton an die
 // Freunde streamen, ihre Controller als Wiimote-Spieler 2-5 einspeisen.
 #include "nl_app.h"
+#include "nl_lang.h"
 #include "net/nl_proto.h"
 #include "net/nl_steam.h"
 #include "net/nl_video.h"
@@ -182,7 +183,7 @@ bool nl_wii_test_capturing() { return nlin_capturing(); }
 void nl_wii_test_update() {
     if (g_nl.wii_test && s_test_slot < 0) {
         test_load();
-        s_test_slot = nl_wii_attach("Du (Maus + Tastatur)", false, []() {
+        s_test_slot = nl_wii_attach(nl_tr("Du (Maus + Tastatur)"), false, []() {
             NLInFrame f;
             f.playing = true;
             f.blocked = g_nl_menu_open;
@@ -240,8 +241,8 @@ void update_peers_locked() {
 }
 
 void update_presence_locked() {
-    if (!s_hosting) { nl_steam_set_status("Spielt NL"); return; }
-    nl_steam_set_status("Hostet einen Raum (" + std::to_string(s_clients.size() + 1) + "/5)");
+    if (!s_hosting) { nl_steam_set_status(nl_tr("Spielt NL")); return; }
+    nl_steam_set_status(nl_tr("Hostet einen Raum (") + std::to_string(s_clients.size() + 1) + "/5)");
 }
 
 // ---------------------------------------------------------------- Bild und Ton
@@ -346,9 +347,9 @@ void remove_client_locked(uint64_t id, bool send_bye, uint8_t type = MSG_BYE) {
         nl_net_send(id, CH_CONTROL, &m, sizeof(m), true);
     }
     const int slot = it->second.slot;
-    set_status(it->second.name + " ist gegangen.");
+    set_status(it->second.name + nl_tr(" ist gegangen."));
     { std::scoped_lock la(s_act_mx); s_act_dirty = true; }
-    system_msg_locked(it->second.name + " ist gegangen.");
+    system_msg_locked(it->second.name + nl_tr(" ist gegangen."));
     s_clients.erase(it);
     update_peers_locked();
     {
@@ -371,7 +372,7 @@ bool ensure_encoder_locked() {
     s_kbps_now = q.kbps / 2;   // vorsichtig anfangen, dann hochregeln
     // Leinwand: TV (q.w x q.h) + GamePad (halbe Groesse) rechts daneben
     if (!s_encoder.start(q.w + q.w / 2, q.h, q.fps, s_kbps_now, on_packet)) {
-        set_status("Video-Encoder konnte nicht starten.");
+        set_status(nl_tr("Video-Encoder konnte nicht starten."));
         return false;
     }
     cemuLog_log(LogType::Force, "Online: Video {}x{} {} fps {} kbit/s ueber {}", q.w, q.h, q.fps, q.kbps, s_encoder.encoder_name());
@@ -416,9 +417,9 @@ void handle_hello_locked(uint64_t from, const Hello& h) {
         c.last_seen = clk::now();
         it = s_clients.emplace(from, c).first;
         update_peers_locked();
-        set_status(name + " spielt jetzt als Wiimote " + std::to_string(slot) + " mit.");
+        set_status(name + nl_tr(" spielt jetzt als Wiimote ") + std::to_string(slot) + nl_tr(" mit."));
         { std::scoped_lock la(s_act_mx); s_act_dirty = true; }
-        system_msg_locked(name + " ist dabei (Wiimote " + std::to_string(slot) + ").");
+        system_msg_locked(name + nl_tr(" ist dabei (Wiimote ") + std::to_string(slot) + ").");
         update_presence_locked();
     }
     if (!ensure_encoder_locked()) return;
@@ -454,11 +455,11 @@ void net_loop() {
             if (res != 0) {
                 std::scoped_lock l(s_mx);
                 s_opening = false;
-                if (res < 0) set_status("Raum konnte nicht erstellt werden. Ist Steam online?");
+                if (res < 0) set_status(nl_tr("Raum konnte nicht erstellt werden. Ist Steam online?"));
                 else {
                     s_hosting = true;
                     nl_net_accept_all(true);
-                    set_status("Raum offen. Code: " + code);
+                    set_status(nl_tr("Raum offen. Code: ") + code);
                     update_presence_locked();
                 }
             }
@@ -564,19 +565,19 @@ void nl_online_init() {
     s_quit = false;
     s_thread = std::thread(net_loop);   // laeuft auch ohne Steam (Discord, Minispiel-Erkennung)
     if (!nl_steam_available()) {
-        s_status = "steam_api64.dll fehlt neben dem Spiel - im Launcher neu bauen.";
+        s_status = nl_tr("steam_api64.dll fehlt neben dem Spiel - im Launcher neu bauen.");
         return;
     }
     SetEnvironmentVariableW(L"SteamAppId", L"480");
     SetEnvironmentVariableW(L"SteamGameId", L"480");
     if (!nl_steam_init()) {
-        s_status = "Steam laeuft nicht - starte Steam und dann das Spiel neu.";
+        s_status = nl_tr("Steam laeuft nicht - starte Steam und dann das Spiel neu.");
         return;
     }
-    nl_steam_set_status("Spielt NL");
+    nl_steam_set_status(nl_tr("Spielt NL"));
     // Einladung angenommen, waehrend das Spiel laeuft -> als Gast beitreten
     nl_steam_on_join_request([](std::string code) { nl_online_join(code); });
-    s_status = "Mit Steam verbunden als " + nl_steam_my_name() + ".";
+    s_status = nl_tr("Mit Steam verbunden als ") + nl_steam_my_name() + ".";
 }
 
 void nl_online_shutdown() {
@@ -595,7 +596,7 @@ void nl_online_open_room() {
         std::scoped_lock l(s_mx);
         if (!nl_steam_ok() || s_hosting || s_opening) return;
         s_opening = true;
-        s_status = "Raum wird erstellt ...";
+        s_status = nl_tr("Raum wird erstellt ...");
     }
     // Achtung: der Rueckruf kommt aus Steam (mit Steam-Sperre) -> nur Ergebnis ablegen
     nl_steam_host_room(5, [](bool ok, std::string code) {
@@ -624,7 +625,7 @@ static void close_room_locked() {
     g_nl_stream_active = false;
     nl_net_accept_all(false);
     nl_steam_close_room();
-    set_status("Raum geschlossen.");
+    set_status(nl_tr("Raum geschlossen."));
     update_presence_locked();
 }
 
@@ -655,7 +656,7 @@ void nl_online_join(const std::string& code) {
     std::filesystem::path client = std::filesystem::path(exe).parent_path() / "NLOnline.exe";
     if (!std::filesystem::exists(client)) {
         std::scoped_lock l(s_mx);
-        set_status("NLOnline.exe fehlt neben dem Spiel.");
+        set_status(nl_tr("NLOnline.exe fehlt neben dem Spiel."));
         return;
     }
     std::wstring cmd = L"\"" + client.wstring() + L"\" --join " + std::wstring(code.begin(), code.end());
@@ -665,7 +666,7 @@ void nl_online_join(const std::string& code) {
         CloseHandle(pi.hThread);
         CloseHandle(pi.hProcess);
         std::scoped_lock l(s_mx);
-        set_status("NLOnline wird gestartet ...");
+        set_status(nl_tr("NLOnline wird gestartet ..."));
     }
 }
 

@@ -10,6 +10,7 @@
 //   Rechter Stick = Zeiger aufs Bild, Klick = Zeiger zur Mitte
 // Online-Gaeste schicken fertige Wiimote-Eingaben (eigene Belegung in NLOnline).
 #include "nl_app.h"
+#include "nl_lang.h"
 
 #include "input/InputManager.h"
 #include "input/api/Controller.h"
@@ -341,10 +342,10 @@ NLWiiSlotInfo nl_wii_slot(int slot) {
     info.name = sl.name;
     if (sl.pad) {
         const auto st = sl.pad->status();
-        info.kind = sl.remote ? "Online-Gast" : "Controller";
+        info.kind = sl.remote ? nl_tr("Online-Gast") : nl_tr("Controller");
         static const char* kSrc[] = {"Maus + Tastatur", "Controller", "echte Wiimote"};
-        info.device = (st.source >= 0 && st.source <= 2) ? kSrc[st.source] : "Controller (dieser PC)";
-        if (st.real_imu && st.source == nlnet::SRC_CONTROLLER) info.device += " mit Gyro";
+        info.device = (st.source >= 0 && st.source <= 2) ? nl_tr(kSrc[st.source]) : nl_tr("Controller (dieser PC)");
+        if (st.real_imu && st.source == nlnet::SRC_CONTROLLER) info.device += nl_tr(" mit Gyro");
         info.pointer_seen = st.pointer;
         info.motion = st.motion;
         info.nunchuk = (st.ext & 1) != 0;
@@ -355,7 +356,7 @@ NLWiiSlotInfo nl_wii_slot(int slot) {
     if (sl.native) {
         auto n = std::static_pointer_cast<NativeWiimoteController>(sl.native);
         info.kind = "Wiimote (Bluetooth)";
-        info.device = "echte Wiimote";
+        info.device = nl_tr("echte Wiimote");
         info.pointer_seen = n->GetPositionVisibility() != PositionVisibility::NONE;
         info.nunchuk = n->get_extension() == NativeWiimoteController::Nunchuck;
         info.motion_plus = n->is_mpls_attached();
